@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 4 - Long Polling</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        button { padding: 10px 15px; margin-right: 10px; }
+        pre { background: #f5f5f5; padding: 15px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h1>Task 4: Long Polling Registered Users</h1>
+    <button onclick="startPolling()">Start Polling</button>
+    <button onclick="stopPolling()">Stop Polling</button>
+    <p>Status: <span id="status">Stopped</span></p>
+    <p>Updates: <span id="count">0</span></p>
+    <p style="color:#555;">Note: run the Node polling server first with <code>node simple-server.js</code> from this folder.</p>
+    <pre id="data">No users yet.</pre>
+
+    <script>
+        let running = false;
+        let lastVersion = 0;
+        let updateCount = 0;
+
+        function startPolling() {
+            if (running) return;
+            running = true;
+            document.getElementById('status').textContent = 'Running';
+            poll();
+        }
+
+        function stopPolling() {
+            running = false;
+            document.getElementById('status').textContent = 'Stopped';
+        }
+
+        function poll() {
+            if (!running) return;
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', 'http://localhost:3000/poll?lastVersion=' + lastVersion, true);
+            xhr.timeout = 35000;
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    const data = JSON.parse(xhr.responseText);
+                    if (data && data.version) {
+                        lastVersion = data.version;
+                        updateCount += 1;
+                        document.getElementById('count').textContent = updateCount;
+                        document.getElementById('data').textContent = JSON.stringify(data.users, null, 2);
+                    }
+                }
+                if (running) setTimeout(poll, 1000);
+            };
+            xhr.onerror = function() {
+                if (running) setTimeout(poll, 3000);
+            };
+            xhr.send();
+        }
+
+        window.addEventListener('DOMContentLoaded', startPolling);
+    </script>
+</body>
+</html>

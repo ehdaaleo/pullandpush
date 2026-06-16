@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 1 - Search Box XHR</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        input { width: 100%; padding: 10px; margin-bottom: 15px; }
+        ul { list-style: none; padding: 0; }
+        li { padding: 10px; border: 1px solid #ddd; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Task 1: Search Box using XHR</h1>
+    <p id="info" style="margin-bottom: 15px; color: #333;">This page must be opened through your local server, not directly from the file system. Use http://localhost/...</p>
+    <input type="text" id="searchInput" placeholder="Type to search...">
+    <ul id="results"></ul>
+
+    <script>
+        const input = document.getElementById('searchInput');
+        const results = document.getElementById('results');
+        const info = document.getElementById('info');
+
+        function showResults(items) {
+            if (!items || items.length === 0) {
+                results.innerHTML = '<li>No results found.</li>';
+                return;
+            }
+            results.innerHTML = items.map(item => '<li><strong>' + item.name + '</strong>: ' + item.description + '</li>').join('');
+        }
+
+        function showError(message) {
+            results.innerHTML = '<li>' + message + '</li>';
+        }
+
+        if (window.location.protocol === 'file:') {
+            info.textContent = 'This page must be opened through your local server, not directly from the file system. Use http://localhost/...';
+            info.style.color = '#d9534f';
+            input.disabled = true;
+        }
+
+        input.addEventListener('input', function() {
+            const q = this.value.trim();
+            if (q.length < 2) {
+                results.innerHTML = '';
+                return;
+            }
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', 'search.php?q=' + encodeURIComponent(q), true);
+            xhr.onload = function() {
+                if (xhr.status !== 200) {
+                    showError('Server error: ' + xhr.status);
+                    return;
+                }
+                try {
+                    const items = JSON.parse(xhr.responseText);
+                    showResults(items);
+                } catch (err) {
+                    showError('Invalid response from server.');
+                }
+            };
+            xhr.onerror = function() {
+                showError('Unable to reach the server.');
+            };
+            xhr.send();
+        });
+    </script>
+</body>
+</html>

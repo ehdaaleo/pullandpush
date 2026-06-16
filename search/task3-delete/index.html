@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 3 - Delete Item</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        button { padding: 8px 12px; margin: 10px 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 8px; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+    <h1>Task 3: Delete Item from Table</h1>
+    <button onclick="loadUsers()">Load Users</button>
+    <table id="userTable" style="display:none;">
+        <thead>
+            <tr><th>ID</th><th>Name</th><th>Email</th><th>Action</th></tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+
+    <script>
+        function loadUsers() {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', 'get_users.php', true);
+            xhr.onload = function() {
+                if (xhr.status !== 200) return;
+                const users = JSON.parse(xhr.responseText);
+                const body = document.getElementById('tableBody');
+                body.innerHTML = users.map(user =>
+                    '<tr id="row-' + user.id + '">' +
+                    '<td>' + user.id + '</td>' +
+                    '<td>' + user.name + '</td>' +
+                    '<td>' + user.email + '</td>' +
+                    '<td><button onclick="deleteUser(' + user.id + ')">Delete</button></td>' +
+                    '</tr>'
+                ).join('');
+                document.getElementById('userTable').style.display = 'table';
+            };
+            xhr.send();
+        }
+
+        function deleteUser(id) {
+            if (!confirm('Delete user ' + id + '?')) return;
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', 'delete_user.php', true);
+        
+            xhr.onload = function() {
+                if (xhr.status !== 200) return;
+                const response = JSON.parse(xhr.responseText);
+                if (response.success) {
+                    const row = document.getElementById('row-' + id);
+                    if (row) row.remove();
+                }
+            };
+            xhr.send('id=' + encodeURIComponent(id));
+        }
+
+        window.addEventListener('DOMContentLoaded', loadUsers);
+    </script>
+</body>
+</html>

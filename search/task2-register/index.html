@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 2 - AJAX Registration</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        input { width: 100%; padding: 10px; margin: 8px 0; }
+        .message { padding: 10px; margin-top: 10px; border-radius: 4px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <h1>Task 2: AJAX Registration Form</h1>
+    <form id="registerForm">
+        <input type="text" id="username" placeholder="Username" required>
+        <input type="email" id="email" placeholder="Email" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <input type="password" id="confirm" placeholder="Confirm Password" required>
+        <button type="submit">Register</button>
+    </form>
+    <div id="message"></div>
+    <p id="serverNote" style="color:#555; margin-bottom: 15px; display:none;"></p>
+    <h2>Registered Users</h2>
+    <div id="usersList">Loading users...</div>
+
+    <script>
+        const usersListEl = document.getElementById('usersList');
+        const serverNote = document.getElementById('serverNote');
+        const usersEndpoint = '../task3-delete/get_users.php';
+
+        if (window.location.protocol === 'file:') {
+            serverNote.textContent = 'This page must be opened through your local server, not directly from file://. Use http://localhost/pullandpush/search/task2-register/index.html';
+            serverNote.style.display = 'block';
+            serverNote.style.color = '#d9534f';
+            document.getElementById('registerForm').querySelectorAll('input, button').forEach(el => el.disabled = true);
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const confirm = document.getElementById('confirm').value;
+            const messageEl = document.getElementById('message');
+
+            if (username.length < 3) {
+                messageEl.textContent = 'Username must be at least 3 characters';
+                messageEl.className = 'message error';
+                return;
+            }
+            if (password.length < 6) {
+                messageEl.textContent = 'Password must be at least 6 characters';
+                messageEl.className = 'message error';
+                return;
+            }
+            if (password !== confirm) {
+                messageEl.textContent = 'Passwords do not match';
+                messageEl.className = 'message error';
+                return;
+            }
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', 'register.php', true);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+            xhr.onload = function() {
+                if (xhr.status !== 200) return;
+                const response = JSON.parse(xhr.responseText);
+                messageEl.textContent = response.message;
+                messageEl.className = 'message ' + (response.success ? 'success' : 'error');
+                if (response.success) {
+                    document.getElementById('registerForm').reset();
+                    loadRegisteredUsers();
+                }
+            };
+            xhr.onerror = function() {
+                messageEl.textContent = 'Unable to reach registration server. .';
+                messageEl.className = 'message error';
+            };
+            xhr.send(JSON.stringify({ username: username, email: email, password: password }));
+        });
+
+        function renderUsers(users) {
+            if (!users || users.length === 0) {
+                usersListEl.innerHTML = '<p>No registered users yet.</p>';
+                return;
+            }
+
+            usersListEl.innerHTML = '<table style="width:100%; border-collapse: collapse;">' +
+                '<thead>' +
+                    '<tr>' +
+                        '<th style="border:1px solid #ccc; padding:6px; text-align:left;">ID</th>' +
+                        '<th style="border:1px solid #ccc; padding:6px; text-align:left;">Name</th>' +
+                        '<th style="border:1px solid #ccc; padding:6px; text-align:left;">Email</th>' +
+                    '</tr>' +
+                '</thead>' +
+                '<tbody>' + users.map(user =>
+                    '<tr>' +
+                        '<td style="border:1px solid #ccc; padding:6px;">' + user.id + '</td>' +
+                        '<td style="border:1px solid #ccc; padding:6px;">' + user.name + '</td>' +
+                        '<td style="border:1px solid #ccc; padding:6px;">' + user.email + '</td>' +
+                    '</tr>'
+                ).join('') + '</tbody></table>';
+        }
+
+        function loadRegisteredUsers() {
+            usersListEl.textContent = 'Loading registered users...';
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', usersEndpoint + '?_=' + Date.now(), true);
+            xhr.setRequestHeader('Cache-Control', 'no-cache');
+            xhr.onload = function() {
+                if (xhr.status !== 200) {
+                    usersListEl.textContent = 'Unable to load registered users (' + xhr.status + ') from ' + usersEndpoint;
+                    return;
+                }
+                try {
+                    const users = JSON.parse(xhr.responseText);
+                    renderUsers(users);
+                } catch (err) {
+                    console.error(err);
+                    usersListEl.textContent = 'Unable to parse registered users data from ' + usersEndpoint;
+                }
+            };
+            xhr.onerror = function() {
+                usersListEl.textContent = 'Unable to load registered users from ' + usersEndpoint + '. Open this page via http://localhost/...';
+            };
+            xhr.send();
+        }
+
+        document.addEventListener('DOMContentLoaded', loadRegisteredUsers);
+    </script>
+</body>
+</html>

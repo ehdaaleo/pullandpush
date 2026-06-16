@@ -1,0 +1,32 @@
+[
+    {
+        "id": 3,
+        "name": "Charlie",
+        "email": "charlie@example.com",
+        "password": "password123"
+    },
+    {
+        "id": 4,
+        "name": "testuser1",
+        "email": "testuser1@example.com",
+        "password": "secret123"
+    },
+    {
+        "id": 5,
+        "name": "ehdaa",
+        "email": "ehdaaabdullah95@gmail.com",
+        "password": "ehdaa@12"
+    },
+    {
+        "id": 6,
+        "name": "ehdaa2",
+        "email": "ehdaaabdullah@gmail.com",
+        "password": "ehdaa@22"
+    },
+    {
+        "id": 7,
+        "name": "elyas",
+        "email": "elyas@gmail.com",
+        "password": "elyas@22"
+    }
+]
